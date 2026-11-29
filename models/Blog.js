@@ -11,8 +11,10 @@ const blogSchema = new mongoose.Schema({
     },
     author: {
         type: String,
-        required: true
+        default: 'User'
     }
-}, { timestamps: true });
+}, {
+    timestamps: true
+});
 
 module.exports = mongoose.model('Blog', blogSchema);
