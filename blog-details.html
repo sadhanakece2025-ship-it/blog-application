@@ -8,7 +8,11 @@
 
     <header>
         <h1>Blog Details</h1>
-        <a href="dashboard.html">Back to Dashboard</a>
+
+        <nav>
+            <a href="dashboard.html">Back to Dashboard</a>
+            <button type="button" id="logoutButton">Logout</button>
+        </nav>
     </header>
 
     <main id="blogDetails">
@@ -16,6 +20,22 @@
     </main>
 
     <script>
+        const API_URL = "http://192.168.1.13:3001";
+
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "login.html";
+        }
+
+        const logoutButton = document.getElementById("logoutButton");
+
+        logoutButton.addEventListener("click", function() {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            window.location.href = "login.html";
+        });
+
         const params = new URLSearchParams(window.location.search);
         const blogId = params.get('id');
 
@@ -23,13 +43,28 @@
             const container = document.getElementById('blogDetails');
 
             if (!blogId) {
-                container.innerHTML = '<p>Blog ID is missing.</p>';
+                container.textContent = 'Blog ID is missing.';
                 return;
             }
 
             try {
-                const response = await fetch('/api/blogs/' + encodeURIComponent(blogId));
+                const response = await fetch(
+                    `${API_URL}/api/blogs/${encodeURIComponent(blogId)}`,
+                    {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    }
+                );
+
                 const blog = await response.json();
+
+                if (response.status === 401 || response.status === 403) {
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("user");
+                    window.location.href = "login.html";
+                    return;
+                }
 
                 if (!response.ok) {
                     throw new Error(blog.message || 'Blog not found');
@@ -40,6 +75,7 @@
                     <p>${escapeHTML(blog.content)}</p>
                     <p>Author: ${escapeHTML(blog.author)}</p>
                 `;
+
             } catch (error) {
                 container.textContent = error.message;
             }
@@ -51,7 +87,9 @@
             return div.innerHTML;
         }
 
-        loadBlog();
+        if (token) {
+            loadBlog();
+        }
     </script>
 
 </body>

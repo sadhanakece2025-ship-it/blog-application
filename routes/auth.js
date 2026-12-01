@@ -1,15 +1,24 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 const router = express.Router();
 
-// User Registration
+// USER REGISTRATION
 router.post('/register', async (req, res) => {
     try {
         const { name, email, password } = req.body;
 
-        const existingUser = await User.findOne({ email });
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                message: 'Please fill all fields'
+            });
+        }
+
+        const existingUser = await User.findOne({
+            email: email.toLowerCase()
+        });
 
         if (existingUser) {
             return res.status(400).json({
@@ -21,7 +30,7 @@ router.post('/register', async (req, res) => {
 
         const newUser = new User({
             name,
-            email,
+            email: email.toLowerCase(),
             password: hashedPassword
         });
 
@@ -32,16 +41,28 @@ router.post('/register', async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({ message: 'Registration failed' });
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Registration failed'
+        });
     }
 });
 
-// User Login
+// USER LOGIN WITH JWT
 router.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const user = await User.findOne({ email });
+        if (!email || !password) {
+            return res.status(400).json({
+                message: 'Please enter email and password'
+            });
+        }
+
+        const user = await User.findOne({
+            email: email.toLowerCase()
+        });
 
         if (!user) {
             return res.status(400).json({
@@ -49,7 +70,10 @@ router.post('/login', async (req, res) => {
             });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
 
         if (!isMatch) {
             return res.status(400).json({
@@ -57,8 +81,19 @@ router.post('/login', async (req, res) => {
             });
         }
 
+        if (!process.env.JWT_SECRET) {
+            throw new Error('JWT_SECRET is missing');
+        }
+
+        const token = jwt.sign(
+            { userId: user._id.toString() },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
         res.json({
             message: 'Login successful',
+            token,
             user: {
                 name: user.name,
                 email: user.email
@@ -66,7 +101,11 @@ router.post('/login', async (req, res) => {
         });
 
     } catch (error) {
-        res.status(500).json({ message: 'Login failed' });
+        console.error(error);
+
+        res.status(500).json({
+            message: 'Login failed'
+        });
     }
 });
 

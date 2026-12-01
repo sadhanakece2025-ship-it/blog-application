@@ -12,6 +12,11 @@ const blogSchema = new mongoose.Schema({
     author: {
         type: String,
         default: 'User'
+    },
+    user: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
     }
 }, {
     timestamps: true

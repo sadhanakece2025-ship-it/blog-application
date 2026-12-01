@@ -11,28 +11,32 @@
 
         <nav>
             <a href="index.html">Home</a>
-            <a href="login.html">Login</a>
-            <a href="register.html">Register</a>
             <a href="create-blog.html">Create Blog</a>
+            <button id="logoutButton">Logout</button>
         </nav>
     </header>
 
     <main>
         <h2>Welcome to Your Dashboard!</h2>
 
+        <section>
+            <h3>Your Profile</h3>
+            <p>Name: <span id="profileName"></span></p>
+            <p>Email: <span id="profileEmail"></span></p>
+        </section>
+
         <p>Manage and explore your blog posts here.</p>
 
         <h3>Your Blog Posts</h3>
 
-        <div
-            id="postsContainer"></div>
-            
-
+        <div id="postsContainer"></div>
 
         <br>
 
         <a href="create-blog.html">Create a New Blog</a>
     </main>
-<script src="script.js"></script>
+
+    <script src="script.js"></script>
+
 </body>
 </html>

@@ -12,25 +12,40 @@
         <nav>
             <a href="index.html">Home</a>
             <a href="dashboard.html">Dashboard</a>
+            <button type="button" id="logoutButton">Logout</button>
         </nav>
     </header>
 
     <main>
         <h2>Write a New Blog Post</h2>
 
-        <form id="blogForm">
+        <form id="createBlogForm">
 
-            <input type="text"
-                   id="blogTitle"
-                   placeholder="Enter Blog Title"
-                   required>
+            <input
+                type="text"
+                id="blogTitle"
+                placeholder="Enter Blog Title"
+                required
+            >
 
             <br><br>
 
-            <textarea id="blogContent"
-                      placeholder="Write your blog here..."
-                      rows="8"
-                      required></textarea>
+            <textarea
+                id="blogContent"
+                placeholder="Write your blog here..."
+                rows="8"
+                required
+            ></textarea>
+
+            <br><br>
+
+            <input
+                type="text"
+                id="blogAuthor"
+                placeholder="Enter Author Name"
+                value="Sadhana"
+                required
+            >
 
             <br><br>
 
@@ -39,7 +54,6 @@
         </form>
 
         <p id="blogMessage"></p>
-
     </main>
 
     <script src="script.js"></script>

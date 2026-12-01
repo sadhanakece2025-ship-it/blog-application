@@ -1,5 +1,57 @@
 const API_URL = "http://localhost:3001";
 
+// GET LOGIN TOKEN
+function getToken() {
+    return localStorage.getItem("token");
+}
+
+// AUTHENTICATION HEADER
+function authHeaders() {
+    return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${getToken()}`
+    };
+}
+
+// PROTECT PRIVATE PAGES
+const isPrivatePage =
+    document.getElementById("postsContainer") ||
+    document.getElementById("createBlogForm") ||
+    document.getElementById("profileName");
+
+if (isPrivatePage && !getToken()) {
+    window.location.href = "login.html";
+}
+
+// DISPLAY USER PROFILE
+const profileName = document.getElementById("profileName");
+const profileEmail = document.getElementById("profileEmail");
+
+const savedUser = localStorage.getItem("user");
+
+if (savedUser) {
+    const user = JSON.parse(savedUser);
+
+    if (profileName) {
+        profileName.textContent = user.name;
+    }
+
+    if (profileEmail) {
+        profileEmail.textContent = user.email;
+    }
+}
+
+// LOGOUT
+const logoutButton = document.getElementById("logoutButton");
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", function() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "login.html";
+    });
+}
+
 // LOGIN FORM
 const loginForm = document.getElementById("loginForm");
 
@@ -9,18 +61,32 @@ if (loginForm) {
 
         const email = document.getElementById("loginEmail").value;
         const password = document.getElementById("loginPassword").value;
+        const message = document.getElementById("loginMessage");
 
         try {
             const response = await fetch(`${API_URL}/api/auth/login`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json"
+                },
                 body: JSON.stringify({ email, password })
             });
 
             const data = await response.json();
-            document.getElementById("loginMessage").innerText = data.message;
+
+            if (!response.ok) {
+                throw new Error(data.message);
+            }
+
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("user", JSON.stringify(data.user));
+
+            message.textContent = "Login successful!";
+
+            window.location.href = "dashboard.html";
+
         } catch (error) {
-            document.getElementById("loginMessage").innerText = "Server connection failed.";
+            message.textContent = error.message || "Server connection failed.";
         }
     });
 }
@@ -39,14 +105,23 @@ if (registerForm) {
         try {
             const response = await fetch(`${API_URL}/api/auth/register`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json"
+                },
                 body: JSON.stringify({ name, email, password })
             });
 
             const data = await response.json();
-            document.getElementById("registerMessage").innerText = data.message;
+
+            document.getElementById("registerMessage").textContent = data.message;
+
+            if (response.ok) {
+                registerForm.reset();
+            }
+
         } catch (error) {
-            document.getElementById("registerMessage").innerText = "Server connection failed.";
+            document.getElementById("registerMessage").textContent =
+                "Server connection failed.";
         }
     });
 }
@@ -65,32 +140,51 @@ if (createBlogForm) {
         try {
             const response = await fetch(`${API_URL}/api/blogs/create`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: authHeaders(),
                 body: JSON.stringify({ title, content, author })
             });
 
             const data = await response.json();
 
-            document.getElementById("blogMessage").innerText = data.message;
+            if (response.status === 401 || response.status === 403) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                window.location.href = "login.html";
+                return;
+            }
+
+            document.getElementById("blogMessage").textContent = data.message;
 
             if (response.ok) {
                 createBlogForm.reset();
             }
+
         } catch (error) {
-            document.getElementById("blogMessage").innerText = "Server connection failed.";
+            document.getElementById("blogMessage").textContent =
+                "Server connection failed.";
         }
     });
 }
 
-// DISPLAY BLOG POSTS ON DASHBOARD
+// DISPLAY USER'S BLOG POSTS
 const postsContainer = document.getElementById("postsContainer");
 
 async function loadBlogs() {
     if (!postsContainer) return;
 
     try {
-        const response = await fetch(`${API_URL}/api/blogs`);
+        const response = await fetch(`${API_URL}/api/blogs`, {
+            headers: authHeaders()
+        });
+
         const data = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            window.location.href = "login.html";
+            return;
+        }
 
         if (!response.ok) {
             throw new Error(data.message || "Failed to load blogs");
@@ -99,7 +193,7 @@ async function loadBlogs() {
         postsContainer.innerHTML = "";
 
         if (!data.blogs || data.blogs.length === 0) {
-            postsContainer.innerHTML = "<p>No blog posts yet.</p>";
+            postsContainer.textContent = "No blog posts yet.";
             return;
         }
 
@@ -140,7 +234,7 @@ async function loadBlogs() {
                 try {
                     const response = await fetch(`${API_URL}/api/blogs/${post._id}`, {
                         method: "PUT",
-                        headers: { "Content-Type": "application/json" },
+                        headers: authHeaders(),
                         body: JSON.stringify({
                             title: newTitle,
                             content: newContent,
@@ -156,6 +250,7 @@ async function loadBlogs() {
 
                     alert("Blog updated successfully!");
                     loadBlogs();
+
                 } catch (error) {
                     alert("Update failed: " + error.message);
                 }
@@ -166,13 +261,16 @@ async function loadBlogs() {
             deleteButton.textContent = "Delete";
 
             deleteButton.addEventListener("click", async function() {
-                const confirmDelete = confirm("Are you sure you want to delete this blog?");
+                const confirmDelete = confirm(
+                    "Are you sure you want to delete this blog?"
+                );
 
                 if (!confirmDelete) return;
 
                 try {
                     const response = await fetch(`${API_URL}/api/blogs/${post._id}`, {
-                        method: "DELETE"
+                        method: "DELETE",
+                        headers: authHeaders()
                     });
 
                     const result = await response.json();
@@ -183,6 +281,7 @@ async function loadBlogs() {
 
                     alert("Blog deleted successfully!");
                     loadBlogs();
+
                 } catch (error) {
                     alert("Delete failed: " + error.message);
                 }
@@ -201,7 +300,7 @@ async function loadBlogs() {
 
     } catch (error) {
         console.error("Dashboard Error:", error);
-        postsContainer.innerText = "Could not load blogs.";
+        postsContainer.textContent = "Could not load blogs.";
     }
 }
 
