@@ -8,6 +8,8 @@ const router = express.Router();
 // USER REGISTRATION
 router.post('/register', async (req, res) => {
     try {
+        console.log('REGISTER ROUTE HIT');
+
         const { name, email, password } = req.body;
 
         if (!name || !email || !password) {
@@ -41,7 +43,7 @@ router.post('/register', async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error('REGISTRATION ERROR:', error);
 
         res.status(500).json({
             message: 'Registration failed'
@@ -52,6 +54,8 @@ router.post('/register', async (req, res) => {
 // USER LOGIN WITH JWT
 router.post('/login', async (req, res) => {
     try {
+        console.log('LOGIN ROUTE HIT');
+
         const { email, password } = req.body;
 
         if (!email || !password) {
@@ -91,6 +95,8 @@ router.post('/login', async (req, res) => {
             { expiresIn: '1h' }
         );
 
+        console.log('LOGIN SUCCESSFUL');
+
         res.json({
             message: 'Login successful',
             token,
@@ -101,7 +107,7 @@ router.post('/login', async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error('LOGIN ERROR:', error);
 
         res.status(500).json({
             message: 'Login failed'

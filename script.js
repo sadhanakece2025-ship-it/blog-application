@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:3001";
+const API_URL = window.location.origin;
 
 // GET LOGIN TOKEN
 function getToken() {
@@ -82,7 +82,6 @@ if (loginForm) {
             localStorage.setItem("user", JSON.stringify(data.user));
 
             message.textContent = "Login successful!";
-
             window.location.href = "dashboard.html";
 
         } catch (error) {
